@@ -1,0 +1,107 @@
+{
+  "name": "excel-consolidator",
+  "version": "1.0.0",
+  "description": "Excel & CSV file consolidation tool",
+  "main": "electron/main.js",
+  "author": {
+    "name": "Yashasvi Chauhan",
+    "email": "yashichauhan1313@egmail.com"
+  },
+  "license": "MIT",
+  "scripts": {
+    "start":        "electron .",
+    "build:win":    "electron-builder --win --x64",
+    "build:mac":    "electron-builder --mac --universal",
+    "build:all":    "electron-builder --win --mac --x64",
+    "pack:backend": "node build_scripts/pack_python.js",
+    "dist":         "npm run pack:backend && npm run build:all"
+  },
+  "dependencies": {
+    "electron-updater": "^6.1.7",
+    "electron-log":     "^5.1.2"
+  },
+  "devDependencies": {
+    "electron":         "^30.0.0",
+    "electron-builder": "^24.13.0"
+  },
+  "build": {
+    "appId":       "com.yashasvi_c_chauhan.excelconsolidator",
+    "productName": "Excel Consolidator",
+    "copyright":   "Copyright © 2024 Your Name",
+    "asar":        true,
+
+    "directories": {
+      "buildResources": "assets",
+      "output":         "dist"
+    },
+
+    "files": [
+      "electron/**/*",
+      "assets/**/*",
+      "!dist/**",
+      "!build_scripts/**",
+      "!python_backend/**"
+    ],
+
+    "extraResources": [
+      {
+        "from": "python_backend/dist/server",
+        "to":   "server",
+        "filter": ["**/*"]
+      }
+    ],
+
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] }
+      ],
+      "icon": "assets/icon.ico",
+      "publisherName": "Your Name",
+      "verifyUpdateCodeSignature": false
+    },
+
+    "nsis": {
+      "oneClick":              false,
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation":        true,
+      "installerIcon":         "assets/icon.ico",
+      "uninstallerIcon":       "assets/icon.ico",
+      "installerHeaderIcon":   "assets/icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName":          "Excel Consolidator",
+      "license":               "assets/LICENSE.txt",
+      "deleteAppDataOnUninstall": true
+    },
+
+    "mac": {
+      "target": [
+        { "target": "dmg",  "arch": ["universal"] },
+        { "target": "zip",  "arch": ["universal"] }
+      ],
+      "icon":     "assets/icon.icns",
+      "category": "public.app-category.productivity",
+      "hardenedRuntime":  true,
+      "gatekeeperAssess": false,
+      "entitlements":             "assets/entitlements.mac.plist",
+      "entitlementsInherit":      "assets/entitlements.mac.plist"
+    },
+
+    "dmg": {
+      "title":       "${productName} ${version}",
+      "icon":        "assets/icon.icns",
+      "background":  "assets/dmg_background.png",
+      "window":      { "width": 540, "height": 380 },
+      "contents": [
+        { "x": 150, "y": 185, "type": "file"    },
+        { "x": 390, "y": 185, "type": "link", "path": "/Applications" }
+      ]
+    },
+
+    "publish": {
+      "provider": "github",
+      "owner":    "yashasvicchauhan",
+      "repo":     "excel-consolidator"
+    }
+  }
+}

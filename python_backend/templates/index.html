@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Excel Consolidator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --navy: #1E3A5F;
+    --navy-light: #2A4F82;
+    --teal: #0D9488;
+    --teal-light: #14B8A6;
+    --amber: #F59E0B;
+    --red: #EF4444;
+    --green: #10B981;
+    --bg: #F0F4F8;
+    --surface: #FFFFFF;
+    --surface2: #F8FAFC;
+    --border: #E2E8F0;
+    --text: #1E293B;
+    --text-muted: #64748B;
+    --text-light: #94A3B8;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+    --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* HEADER */
+  .app-header {
+    background: var(--navy);
+    padding: 0 32px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+  }
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: white;
+  }
+  .header-icon {
+    width: 36px; height: 36px;
+    background: var(--teal);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .header-icon svg { width: 20px; height: 20px; }
+  .brand-title { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .brand-sub { font-size: 11px; color: #94A3B8; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  /* STEPS */
+  .steps-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 24px;
+    color: var(--text-light);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    position: relative;
+    cursor: default;
+    transition: color 0.2s;
+  }
+  .step.active { color: var(--navy); }
+  .step.done { color: var(--teal); }
+  .step-num {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .step.active .step-num {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: white;
+  }
+  .step.done .step-num {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: white;
+  }
+  .step-arrow {
+    color: var(--border);
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  /* MAIN */
+  .main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+
+  /* PANELS */
+  .panel {
+    display: none;
+    animation: fadeIn 0.25s ease;
+  }
+  .panel.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 2.5px dashed var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 56px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--teal);
+    background: #F0FDFB;
+  }
+  .upload-zone input[type=file] {
+    position: absolute; inset: 0;
+    opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon {
+    width: 56px; height: 56px;
+    background: linear-gradient(135deg, #E0F2FE, #CCFBF1);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+  }
+  .upload-icon svg { width: 28px; height: 28px; color: var(--teal); }
+  .upload-title { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .upload-sub { font-size: 13px; color: var(--text-muted); }
+  .upload-formats {
+    margin-top: 16px;
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+  }
+  .format-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+  }
+
+  /* FILE LIST */
+  .file-list-section { margin-top: 28px; }
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title-note {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-light);
+    text-transform: none;
+    letter-spacing: 0;
+    font-style: italic;
+  }
+
+  .file-list { display: flex; flex-direction: column; gap: 8px; }
+  .file-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: box-shadow 0.2s;
+    cursor: grab;
+    user-select: none;
+  }
+  .file-item:active { cursor: grabbing; }
+  .file-item.dragging {
+    opacity: 0.4;
+    box-shadow: var(--shadow-md);
+  }
+  .file-item.drag-target {
+    border-color: var(--teal);
+    background: #F0FDFB;
+  }
+  .drag-handle {
+    color: var(--text-light);
+    display: flex;
+    align-items: center;
+    cursor: grab;
+  }
+  .file-order {
+    width: 26px; height: 26px;
+    background: var(--navy);
+    color: white;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .file-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .file-icon.xlsx { background: #D1FAE5; color: #065F46; }
+  .file-icon.xls { background: #D1FAE5; color: #065F46; }
+  .file-icon.csv { background: #DBEAFE; color: #1E40AF; }
+  .file-icon.other { background: #F3E8FF; color: #6B21A8; }
+  .file-info { flex: 1; min-width: 0; }
+  .file-name {
+    font-size: 13px; font-weight: 500; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .file-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .file-remove {
+    width: 28px; height: 28px;
+    border: none; background: none;
+    cursor: pointer; color: var(--text-light);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .file-remove:hover { background: #FEE2E2; color: var(--red); }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--navy);
+    color: white;
+  }
+  .btn-primary:hover { background: var(--navy-light); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .btn-primary:disabled { background: #94A3B8; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-teal {
+    background: var(--teal);
+    color: white;
+  }
+  .btn-teal:hover { background: var(--teal-light); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .btn-outline {
+    background: white;
+    color: var(--navy);
+    border: 1.5px solid var(--navy);
+  }
+  .btn-outline:hover { background: var(--navy); color: white; }
+  .btn-green {
+    background: var(--green);
+    color: white;
+  }
+  .btn-green:hover { background: #059669; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .btn-lg { padding: 12px 28px; font-size: 14px; }
+
+  .action-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  /* ALERTS */
+  .alert {
+    padding: 14px 18px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .alert-icon { flex-shrink: 0; margin-top: 1px; }
+  .alert-success { background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46; }
+  .alert-warning { background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; }
+  .alert-info { background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E40AF; }
+  .alert-title { font-weight: 600; margin-bottom: 3px; }
+
+  /* HEADER MAPPING */
+  .header-map-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .header-map-toolbar {
+    background: var(--navy);
+    color: white;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .header-map-title { font-size: 14px; font-weight: 600; }
+  .header-map-subtitle { font-size: 12px; opacity: 0.7; margin-top: 2px; }
+
+  .mapping-grid {
+    overflow-x: auto;
+  }
+  table.map-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .map-table th {
+    background: var(--surface2);
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .map-table th.file-col {
+    background: linear-gradient(to bottom, #1E3A5F, #2A4F82);
+    color: #93C5FD;
+    max-width: 140px;
+  }
+  .map-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .map-table tr:last-child td { border-bottom: none; }
+  .map-table tr:hover td { background: #FAFAFA; }
+  .map-table td.final-col {
+    background: #ECFDF5;
+    font-weight: 600;
+    color: var(--teal);
+    min-width: 180px;
+  }
+
+  /* Column status chips */
+  .col-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .col-chip.present { background: #DCFCE7; color: #166534; }
+  .col-chip.missing { background: #F1F5F9; color: #94A3B8; font-style: italic; }
+  .col-chip.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  /* Final header name editor */
+  .final-header-input {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+    background: white;
+    transition: border-color 0.15s;
+  }
+  .final-header-input:focus { outline: none; border-color: var(--teal); }
+
+  /* Merge controls */
+  .merge-btn {
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+    border: 1.5px solid;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .merge-btn.merge { border-color: var(--amber); color: var(--amber); background: transparent; }
+  .merge-btn.merge:hover { background: #FFFBEB; }
+  .merge-btn.remove-col { border-color: var(--red); color: var(--red); background: transparent; }
+  .merge-btn.remove-col:hover { background: #FEF2F2; }
+  .merge-btn.restore { border-color: var(--teal); color: var(--teal); background: transparent; }
+  .merge-btn.restore:hover { background: #ECFDF5; }
+
+  /* Options panel */
+  .options-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .options-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--navy);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .option-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .option-row:last-child { margin-bottom: 0; }
+  .toggle {
+    position: relative;
+    width: 40px; height: 22px;
+    flex-shrink: 0;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0;
+    background: #CBD5E1;
+    border-radius: 11px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    left: 2px; top: 2px;
+    width: 18px; height: 18px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .toggle input:checked + .toggle-slider { background: var(--teal); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
+  .option-label { font-size: 13px; font-weight: 500; color: var(--text); }
+  .option-note { font-size: 11px; color: var(--text-muted); }
+  .option-input {
+    padding: 7px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+    background: white;
+    max-width: 240px;
+    transition: border-color 0.15s;
+  }
+  .option-input:focus { outline: none; border-color: var(--teal); }
+
+  /* Summary */
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .summary-header {
+    background: linear-gradient(135deg, var(--navy), var(--navy-light));
+    color: white;
+    padding: 20px 24px;
+  }
+  .summary-header h2 { font-size: 16px; font-weight: 600; }
+  .summary-header p { font-size: 13px; opacity: 0.7; margin-top: 4px; }
+  .summary-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .stat {
+    padding: 20px;
+    border-right: 1px solid var(--border);
+    text-align: center;
+  }
+  .stat:last-child { border-right: none; }
+  .stat-value { font-size: 28px; font-weight: 700; color: var(--navy); line-height: 1; }
+  .stat-label { font-size: 11px; color: var(--text-muted); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .summary-body { padding: 20px 24px; }
+  .file-order-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fop-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .fop-num {
+    width: 22px; height: 22px;
+    background: var(--teal);
+    color: white;
+    border-radius: 4px;
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .fop-rows { margin-left: auto; font-size: 12px; color: var(--text-muted); }
+
+  /* Success state */
+  .success-container {
+    text-align: center;
+    padding: 48px 32px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+  .success-icon {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, #D1FAE5, #A7F3D0);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+  }
+  .success-icon svg { width: 36px; height: 36px; color: var(--green); }
+  .success-title { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .success-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 28px; }
+  .success-meta {
+    display: inline-flex;
+    gap: 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 24px;
+    margin-bottom: 28px;
+  }
+  .meta-item { text-align: center; }
+  .meta-val { font-size: 20px; font-weight: 700; color: var(--navy); }
+  .meta-lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; margin-top: 2px; }
+
+  /* LOADING */
+  .loading-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(3px);
+  }
+  .loading-overlay.active { display: flex; }
+  .loading-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 36px 48px;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+  }
+  .spinner {
+    width: 48px; height: 48px;
+    border: 4px solid var(--border);
+    border-top-color: var(--teal);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 14px; font-weight: 500; color: var(--text); }
+  .loading-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  /* MERGE MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(3px);
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: white;
+    border-radius: var(--radius);
+    width: 90%;
+    max-width: 520px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+  .modal-header {
+    background: var(--navy);
+    color: white;
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title { font-size: 15px; font-weight: 600; }
+  .modal-close {
+    background: none; border: none;
+    color: white; cursor: pointer; opacity: 0.7;
+    font-size: 20px; line-height: 1;
+    padding: 2px;
+  }
+  .modal-close:hover { opacity: 1; }
+  .modal-body { padding: 24px; }
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .merge-select-list {
+    max-height: 260px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-top: 12px;
+  }
+  .merge-select-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .merge-select-item:last-child { border-bottom: none; }
+  .merge-select-item:hover { background: var(--surface2); }
+  .merge-select-item input[type=checkbox] {
+    accent-color: var(--teal);
+    width: 15px; height: 15px;
+    cursor: pointer;
+  }
+  .merge-select-label { font-size: 13px; color: var(--text); }
+  .merge-select-from { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+  /* Help text */
+  .help-text {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    line-height: 1.5;
+  }
+
+  .mt-4 { margin-top: 16px; }
+  .mt-6 { margin-top: 24px; }
+  .flex { display: flex; }
+  .gap-2 { gap: 8px; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .w-full { width: 100%; }
+  .removed-row td { opacity: 0.35; text-decoration: line-through; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-brand">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+        <polyline points="10 9 9 9 8 9"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-title">Excel Consolidator</div>
+      <div class="brand-sub">Multi-file merge tool</div>
+    </div>
+  </div>
+</header>
+
+<nav class="steps-bar">
+  <div class="step active" id="step-1"><div class="step-num">1</div><span>Upload & Order</span></div>
+  <div class="step-arrow">›</div>
+  <div class="step" id="step-2"><div class="step-num">2</div><span>Map Headers</span></div>
+  <div class="step-arrow">›</div>
+  <div class="step" id="step-3"><div class="step-num">3</div><span>Review & Consolidate</span></div>
+  <div class="step-arrow">›</div>
+  <div class="step" id="step-4"><div class="step-num">4</div><span>Download</span></div>
+</nav>
+
+<main class="main">
+
+  <!-- STEP 1: UPLOAD -->
+  <div class="panel active" id="panel-1">
+    <div class="upload-zone" id="dropZone">
+      <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.xlsm,.xlsb,.csv,.tsv,.ods">
+      <div class="upload-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="16 16 12 12 8 16"/>
+          <line x1="12" y1="12" x2="12" y2="21"/>
+          <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+        </svg>
+      </div>
+      <div class="upload-title">Drop your files here or click to browse</div>
+      <div class="upload-sub">Select multiple files at once. Drag to reorder after upload.</div>
+      <div class="upload-formats">
+        <span class="format-badge">xlsx</span>
+        <span class="format-badge">xls</span>
+        <span class="format-badge">xlsm</span>
+        <span class="format-badge">xlsb</span>
+        <span class="format-badge">csv</span>
+        <span class="format-badge">tsv</span>
+        <span class="format-badge">ods</span>
+      </div>
+    </div>
+
+    <div class="file-list-section" id="fileListSection" style="display:none">
+      <div class="section-title">
+        Files to Consolidate
+        <span class="section-title-note">Drag rows to reorder — top to bottom = first to last in output</span>
+      </div>
+      <div class="file-list" id="fileList"></div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn btn-primary btn-lg" id="btnAnalyze" disabled onclick="analyzeFiles()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        Analyse Headers →
+      </button>
+    </div>
+  </div>
+
+  <!-- STEP 2: HEADER MAPPING -->
+  <div class="panel" id="panel-2">
+    <div id="headerStatus"></div>
+    <div id="headerMappingUI"></div>
+    <div class="action-row">
+      <button class="btn btn-outline" onclick="goStep(1)">← Back</button>
+      <button class="btn btn-teal btn-lg" id="btnContinue" onclick="continueToReview()">
+        Continue to Review →
+      </button>
+    </div>
+  </div>
+
+  <!-- STEP 3: REVIEW & OPTIONS -->
+  <div class="panel" id="panel-3">
+    <div id="reviewContent"></div>
+    <div class="action-row">
+      <button class="btn btn-outline" onclick="goStep(2)">← Back</button>
+      <button class="btn btn-green btn-lg" onclick="consolidate()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        Consolidate Now
+      </button>
+    </div>
+  </div>
+
+  <!-- STEP 4: DOWNLOAD -->
+  <div class="panel" id="panel-4">
+    <div id="downloadContent"></div>
+  </div>
+
+</main>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loadingText">Processing files…</div>
+    <div class="loading-sub" id="loadingSub">Please wait</div>
+  </div>
+</div>
+
+<!-- Merge Modal -->
+<div class="modal-overlay" id="mergeModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Merge Columns</div>
+      <button class="modal-close" onclick="closeMergeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:#64748B;margin-bottom:4px;">Select columns to merge with <strong id="mergeTargetName" style="color:#1E3A5F"></strong>:</p>
+      <p class="help-text mt-4">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Merging means these columns will be treated as the same column in the output.
+      </p>
+      <div class="merge-select-list" id="mergeSelectList"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeMergeModal()">Cancel</button>
+      <button class="btn btn-teal" onclick="applyMerge()">Apply Merge</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let sessionId = null;
+let uploadedFiles = [];  // [{id, original_name, saved_name, path, headers, row_count, session_id}]
+let unionHeaders = [];   // all unique headers
+let headerMapping = {};  // {finalName: [originalNames,...]}
+let removedHeaders = new Set();
+let mergeTargetIdx = null;
+
+// ─── FILE UPLOAD ───────────────────────────────────────────────────
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+async function handleFiles(files) {
+  if (!files.length) return;
+  showLoading('Uploading files…', 'Reading headers and row counts');
+  const fd = new FormData();
+  for (const f of files) fd.append('files', f);
+  try {
+    const res = await fetch('/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.error) { alert('Error: ' + data.error); hideLoading(); return; }
+    sessionId = data.session_id;
+    // Merge into uploadedFiles (allow adding more files)
+    uploadedFiles = [...uploadedFiles, ...data.files];
+    renderFileList();
+  } catch(e) { alert('Upload failed: ' + e); }
+  hideLoading();
+}
+
+function renderFileList() {
+  const section = document.getElementById('fileListSection');
+  const list = document.getElementById('fileList');
+  section.style.display = uploadedFiles.length ? '' : 'none';
+  document.getElementById('btnAnalyze').disabled = uploadedFiles.length < 1;
+  list.innerHTML = '';
+  uploadedFiles.forEach((f, i) => {
+    const ext = f.original_name.split('.').pop().toLowerCase();
+    const iconClass = ['xlsx','xlsm','xlsb'].includes(ext) ? 'xlsx' : ext === 'xls' ? 'xls' : ext === 'csv' ? 'csv' : 'other';
+    const div = document.createElement('div');
+    div.className = 'file-item';
+    div.dataset.idx = i;
+    div.draggable = true;
+    div.innerHTML = `
+      <div class="drag-handle">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="9" cy="6" r="1.5" fill="currentColor"/>
+          <circle cx="15" cy="6" r="1.5" fill="currentColor"/>
+          <circle cx="9" cy="12" r="1.5" fill="currentColor"/>
+          <circle cx="15" cy="12" r="1.5" fill="currentColor"/>
+          <circle cx="9" cy="18" r="1.5" fill="currentColor"/>
+          <circle cx="15" cy="18" r="1.5" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="file-order">${i+1}</div>
+      <div class="file-icon ${iconClass}">${ext.toUpperCase()}</div>
+      <div class="file-info">
+        <div class="file-name">${f.original_name}</div>
+        <div class="file-meta">${f.headers.length} columns · ${f.row_count.toLocaleString()} rows</div>
+      </div>
+      <button class="file-remove" onclick="removeFile(${i})" title="Remove">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>`;
+    // Drag to reorder
+    div.addEventListener('dragstart', () => { div.classList.add('dragging'); });
+    div.addEventListener('dragend', () => { div.classList.remove('dragging'); document.querySelectorAll('.file-item').forEach(el => el.classList.remove('drag-target')); });
+    div.addEventListener('dragover', e => { e.preventDefault(); div.classList.add('drag-target'); });
+    div.addEventListener('dragleave', () => div.classList.remove('drag-target'));
+    div.addEventListener('drop', e => {
+      e.preventDefault();
+      div.classList.remove('drag-target');
+      const dragging = document.querySelector('.file-item.dragging');
+      if (dragging && dragging !== div) {
+        const fromIdx = parseInt(dragging.dataset.idx);
+        const toIdx = parseInt(div.dataset.idx);
+        const moved = uploadedFiles.splice(fromIdx, 1)[0];
+        uploadedFiles.splice(toIdx, 0, moved);
+        renderFileList();
+      }
+    });
+    list.appendChild(div);
+  });
+}
+
+function removeFile(idx) {
+  uploadedFiles.splice(idx, 1);
+  renderFileList();
+}
+
+// ─── ANALYZE ──────────────────────────────────────────────────────
+async function analyzeFiles() {
+  if (uploadedFiles.length < 1) return;
+  showLoading('Analysing headers…', 'Comparing column names across files');
+  try {
+    const res = await fetch('/analyze', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ files: uploadedFiles })
+    });
+    const data = await res.json();
+    hideLoading();
+    if (data.error) { alert(data.error); return; }
+    unionHeaders = data.union_headers;
+    // Initialize mapping: each header maps to itself
+    headerMapping = {};
+    removedHeaders = new Set();
+    unionHeaders.forEach(h => { headerMapping[h] = [h]; });
+    renderStep2(data);
+    goStep(2);
+  } catch(e) { hideLoading(); alert('Analysis failed: ' + e); }
+}
+
+// ─── STEP 2: HEADER MAPPING ────────────────────────────────────────
+function renderStep2(data) {
+  const statusDiv = document.getElementById('headerStatus');
+  const mappingDiv = document.getElementById('headerMappingUI');
+
+  if (data.all_same) {
+    statusDiv.innerHTML = `
+      <div class="alert alert-success">
+        <div class="alert-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+        </div>
+        <div>
+          <div class="alert-title">All files have matching headers!</div>
+          All ${uploadedFiles.length} files share the same ${unionHeaders.length} column names. You can proceed directly or adjust below.
+        </div>
+      </div>`;
+  } else {
+    const allCount = new Set(unionHeaders).size;
+    let commonCount = 0;
+    const firstSet = new Set(uploadedFiles[0].headers);
+    unionHeaders.forEach(h => {
+      if (uploadedFiles.every(f => f.headers.includes(h))) commonCount++;
+    });
+    statusDiv.innerHTML = `
+      <div class="alert alert-warning">
+        <div class="alert-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </div>
+        <div>
+          <div class="alert-title">Headers differ across files</div>
+          Found ${allCount} unique columns across all files — ${commonCount} appear in every file. 
+          Use the table below to rename, merge, or remove columns before consolidating.
+        </div>
+      </div>`;
+  }
+
+  // Build mapping table
+  mappingDiv.innerHTML = '';
+  const container = document.createElement('div');
+  container.className = 'header-map-container';
+
+  const toolbar = document.createElement('div');
+  toolbar.className = 'header-map-toolbar';
+  toolbar.innerHTML = `
+    <div>
+      <div class="header-map-title">Column Mapping</div>
+      <div class="header-map-subtitle">Rename columns, merge similar ones, or exclude unwanted columns</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-outline" style="background:transparent;color:white;border-color:rgba(255,255,255,0.3);font-size:12px" onclick="addNewColumn()">+ Add Column</button>
+    </div>`;
+  container.appendChild(toolbar);
+
+  const gridWrap = document.createElement('div');
+  gridWrap.className = 'mapping-grid';
+
+  const table = document.createElement('table');
+  table.className = 'map-table';
+  table.id = 'mappingTable';
+
+  // Build thead
+  const thead = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  headRow.innerHTML = `<th style="min-width:40px"></th><th style="min-width:180px">Final Column Name</th>`;
+  uploadedFiles.forEach(f => {
+    const th = document.createElement('th');
+    th.className = 'file-col';
+    th.style.maxWidth = '140px';
+    th.textContent = f.original_name.length > 22 ? f.original_name.substring(0,20)+'…' : f.original_name;
+    headRow.appendChild(th);
+  });
+  headRow.innerHTML += `<th>Actions</th>`;
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  tbody.id = 'mappingTbody';
+  table.appendChild(tbody);
+  gridWrap.appendChild(table);
+  container.appendChild(gridWrap);
+  mappingDiv.appendChild(container);
+  renderMappingRows();
+}
+
+function renderMappingRows() {
+  const tbody = document.getElementById('mappingTbody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  unionHeaders.forEach((h, idx) => {
+    const isRemoved = removedHeaders.has(h);
+    const currentFinalName = getFinalName(h);
+    const row = document.createElement('tr');
+    row.dataset.header = h;
+    if (isRemoved) row.classList.add('removed-row');
+
+    let td0 = `<td style="color:#94A3B8;font-size:12px;text-align:center;width:36px">${idx+1}</td>`;
+
+    // Final name input
+    let td1 = `<td class="final-col">
+      <input class="final-header-input" value="${escHtml(currentFinalName)}" 
+             onchange="renameFinalHeader('${escHtml(h)}', this.value)"
+             ${isRemoved ? 'disabled' : ''}>
+    </td>`;
+
+    // Per-file presence
+    let fileCells = '';
+    uploadedFiles.forEach(f => {
+      // Find if this header (or a mapped original) is in this file
+      const originals = headerMapping[h] || [h];
+      const present = originals.some(oh => f.headers.includes(oh));
+      const matchedName = originals.find(oh => f.headers.includes(oh));
+      if (present) {
+        fileCells += `<td><span class="col-chip present"><span class="dot"></span>${escHtml(matchedName)}</span></td>`;
+      } else {
+        fileCells += `<td><span class="col-chip missing">— empty —</span></td>`;
+      }
+    });
+
+    // Actions
+    let actions = `<td style="white-space:nowrap;display:flex;gap:6px;padding:10px 14px">`;
+    if (!isRemoved) {
+      actions += `<button class="merge-btn merge" onclick="openMergeModal('${escHtml(h)}')">Merge…</button>`;
+      actions += `<button class="merge-btn remove-col" onclick="toggleRemoveHeader('${escHtml(h)}')">Exclude</button>`;
+    } else {
+      actions += `<button class="merge-btn restore" onclick="toggleRemoveHeader('${escHtml(h)}')">Restore</button>`;
+    }
+    actions += `</td>`;
+
+    row.innerHTML = td0 + td1 + fileCells + actions;
+    tbody.appendChild(row);
+  });
+}
+
+function getFinalName(h) {
+  // Check if this header has been renamed
+  if (window.finalNameOverrides && window.finalNameOverrides[h] !== undefined) {
+    return window.finalNameOverrides[h];
+  }
+  return h;
+}
+
+function renameFinalHeader(originalH, newName) {
+  if (!window.finalNameOverrides) window.finalNameOverrides = {};
+  window.finalNameOverrides[originalH] = newName;
+}
+
+function toggleRemoveHeader(h) {
+  if (removedHeaders.has(h)) removedHeaders.delete(h);
+  else removedHeaders.add(h);
+  renderMappingRows();
+}
+
+function addNewColumn() {
+  const name = prompt('Enter new column name:');
+  if (name && name.trim()) {
+    const n = name.trim();
+    unionHeaders.push(n);
+    headerMapping[n] = [];
+    renderMappingRows();
+  }
+}
+
+// ─── MERGE MODAL ───────────────────────────────────────────────────
+function openMergeModal(targetH) {
+  mergeTargetIdx = targetH;
+  document.getElementById('mergeTargetName').textContent = targetH;
+  const list = document.getElementById('mergeSelectList');
+  list.innerHTML = '';
+  unionHeaders.forEach(h => {
+    if (h === targetH || removedHeaders.has(h)) return;
+    // Only show headers that are NOT already merged into something
+    const isMergedElsewhere = Object.entries(headerMapping).some(([key, vals]) => 
+      key !== targetH && vals.includes(h) && key !== h);
+    const item = document.createElement('div');
+    item.className = 'merge-select-item';
+    const presentIn = uploadedFiles.filter(f => f.headers.includes(h)).map(f => f.original_name.split('.')[0]).join(', ');
+    item.innerHTML = `
+      <input type="checkbox" id="mc_${escHtml(h)}" value="${escHtml(h)}" ${isMergedElsewhere ? 'disabled title="Already merged"' : ''}>
+      <div>
+        <div class="merge-select-label">${escHtml(h)}</div>
+        <div class="merge-select-from">In: ${presentIn || 'not found'}</div>
+      </div>`;
+    list.appendChild(item);
+  });
+  document.getElementById('mergeModal').classList.add('active');
+}
+
+function closeMergeModal() {
+  document.getElementById('mergeModal').classList.remove('active');
+  mergeTargetIdx = null;
+}
+
+function applyMerge() {
+  if (!mergeTargetIdx) return;
+  const checked = [...document.querySelectorAll('#mergeSelectList input:checked')].map(el => el.value);
+  if (!checked.length) { closeMergeModal(); return; }
+
+  // Merge: the target absorbs the checked headers
+  if (!headerMapping[mergeTargetIdx]) headerMapping[mergeTargetIdx] = [mergeTargetIdx];
+  checked.forEach(h => {
+    if (!headerMapping[mergeTargetIdx].includes(h)) headerMapping[mergeTargetIdx].push(h);
+    // Remove the merged header from the main list
+    const idx = unionHeaders.indexOf(h);
+    if (idx !== -1) unionHeaders.splice(idx, 1);
+    removedHeaders.delete(h);
+  });
+  closeMergeModal();
+  renderMappingRows();
+}
+
+// ─── CONTINUE TO REVIEW ────────────────────────────────────────────
+function continueToReview() {
+  // Build final columns list
+  const finalCols = unionHeaders.filter(h => !removedHeaders.has(h)).map(h => {
+    return getFinalName(h);
+  });
+  renderStep3(finalCols);
+  goStep(3);
+}
+
+function renderStep3(finalCols) {
+  const totalRows = uploadedFiles.reduce((s, f) => s + f.row_count, 0);
+  const div = document.getElementById('reviewContent');
+  div.innerHTML = `
+    <div class="summary-card">
+      <div class="summary-header">
+        <h2>Consolidation Summary</h2>
+        <p>Review before writing the output file</p>
+      </div>
+      <div class="summary-stats">
+        <div class="stat"><div class="stat-value">${uploadedFiles.length}</div><div class="stat-label">Files</div></div>
+        <div class="stat"><div class="stat-value">${totalRows.toLocaleString()}</div><div class="stat-label">Total Rows</div></div>
+        <div class="stat"><div class="stat-value">${finalCols.length}</div><div class="stat-label">Output Columns</div></div>
+      </div>
+      <div class="summary-body">
+        <div class="section-title">File Order in Output</div>
+        <div class="file-order-preview">
+          ${uploadedFiles.map((f, i) => `
+            <div class="fop-item">
+              <div class="fop-num">${i+1}</div>
+              <div>${f.original_name}</div>
+              <div class="fop-rows">${f.row_count.toLocaleString()} rows</div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="options-panel">
+      <div class="options-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
+        </svg>
+        Output Options
+      </div>
+
+      <div class="option-row">
+        <label class="toggle"><input type="checkbox" id="optSourceCol" checked>
+          <span class="toggle-slider"></span></label>
+        <div>
+          <div class="option-label">Add source file column</div>
+          <div class="option-note">Adds a column showing which file each row came from</div>
+        </div>
+      </div>
+      <div class="option-row" id="sourceColNameRow">
+        <div style="width:40px"></div>
+        <div>
+          <div class="option-label" style="margin-bottom:6px">Column name</div>
+          <input class="option-input" id="optSourceColName" value="Source File">
+        </div>
+      </div>
+
+      <div style="height:1px;background:var(--border);margin:16px 0"></div>
+
+      <div class="option-row">
+        <div>
+          <div class="option-label" style="margin-bottom:6px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Output file name
+          </div>
+          <div style="display:flex;align-items:center;gap:0">
+            <input class="option-input" id="optOutputName" value="consolidated" style="max-width:300px;border-radius:6px 0 0 6px;border-right:none">
+            <span style="padding:7px 12px;background:var(--surface2);border:1.5px solid var(--border);border-radius:0 6px 6px 0;font-size:13px;color:var(--text-muted);font-family:'JetBrains Mono',monospace">.xlsx</span>
+          </div>
+          <div class="option-note" style="margin-top:5px">No spaces or special characters. Use underscores or hyphens.</div>
+        </div>
+      </div>
+
+      <div class="option-row" style="margin-top:8px">
+        <div style="width:100%">
+          <div class="option-label" style="margin-bottom:6px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            Save location
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <input class="option-input" id="optSavePath" placeholder="Click Browse to choose folder (optional)" style="max-width:380px;flex:1" readonly>
+            <button class="btn btn-outline" style="padding:7px 14px;font-size:12px" onclick="browseSaveFolder()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              Browse…
+            </button>
+            <button class="btn" style="padding:7px 14px;font-size:12px;background:#F1F5F9;color:#64748B;border:1.5px solid #E2E8F0" onclick="clearSavePath()">Clear</button>
+          </div>
+          <div class="option-note" style="margin-top:5px" id="savePathNote">Leave blank to use the browser's default Downloads folder.</div>
+        </div>
+      </div>
+    </div>`;
+
+  document.getElementById('optSourceCol').addEventListener('change', e => {
+    document.getElementById('sourceColNameRow').style.opacity = e.target.checked ? '1' : '0.4';
+  });
+}
+
+// ─── CONSOLIDATE ──────────────────────────────────────────────────
+async function consolidate() {
+  showLoading('Consolidating files…', 'Preserving formatting and formulas');
+
+  const finalMapping = {};
+  const finalColumns = [];
+  unionHeaders.forEach(h => {
+    if (removedHeaders.has(h)) return;
+    const finalName = getFinalName(h);
+    const originals = headerMapping[h] || [h];
+    finalMapping[finalName] = originals;
+    finalColumns.push(finalName);
+  });
+
+  const addSource = document.getElementById('optSourceCol').checked;
+  const sourceName = document.getElementById('optSourceColName').value.trim() || 'Source File';
+  const rawName = (document.getElementById('optOutputName').value.trim() || 'consolidated');
+  const outputFilename = rawName.replace(/[^a-zA-Z0-9_\-]/g, '_');
+
+  try {
+    const res = await fetch('/consolidate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        files: uploadedFiles,
+        header_mapping: finalMapping,
+        final_columns: finalColumns,
+        add_source_column: addSource,
+        source_column_name: sourceName,
+        output_filename: outputFilename
+      })
+    });
+    const data = await res.json();
+    hideLoading();
+    if (data.error) { alert('Error: ' + data.error); return; }
+    // Attach chosen save path to data for use in step 4
+    data._savePath   = window._chosenSavePath || null;
+    data._outputName = outputFilename;
+    renderStep4(data);
+    goStep(4);
+  } catch(e) { hideLoading(); alert('Consolidation failed: ' + e); }
+}
+
+// ─── SAVE FOLDER PICKER ───────────────────────────────────────────
+window._chosenSavePath     = null;
+window._chosenDirHandle    = null;
+
+async function browseSaveFolder() {
+  if (!window.showDirectoryPicker) {
+    alert('Your browser does not support folder picking.\nThe file will save to your default Downloads folder.\n\n(Use Chrome 86+ or Edge 86+ for folder selection.)');
+    return;
+  }
+  try {
+    const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    window._chosenDirHandle = handle;
+    window._chosenSavePath  = handle.name;
+    document.getElementById('optSavePath').value = handle.name;
+    document.getElementById('savePathNote').textContent =
+      `✓ File will be saved directly into "${handle.name}"`;
+    document.getElementById('savePathNote').style.color = 'var(--teal)';
+  } catch(e) {
+    if (e.name !== 'AbortError') console.warn(e);
+  }
+}
+
+function clearSavePath() {
+  window._chosenDirHandle = null;
+  window._chosenSavePath  = null;
+  document.getElementById('optSavePath').value = '';
+  document.getElementById('savePathNote').textContent = "Leave blank to use the browser's default Downloads folder.";
+  document.getElementById('savePathNote').style.color = '';
+}
+
+// ─── STEP 4: DOWNLOAD ─────────────────────────────────────────────
+function renderStep4(data) {
+  const fname = (data._outputName || data.output_filename || 'consolidated') + '.xlsx';
+  const savePathLabel = data._savePath
+    ? `<div style="margin:0 auto 20px;display:inline-flex;align-items:center;gap:8px;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:8px;padding:10px 18px;font-size:13px;color:#065F46">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Saving into folder: <strong>${escHtml(data._savePath)}</strong>
+       </div>`
+    : `<div style="margin:0 auto 20px;display:inline-flex;align-items:center;gap:8px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:10px 18px;font-size:13px;color:#1E40AF">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Saving to your default <strong>Downloads</strong> folder
+       </div>`;
+
+  document.getElementById('downloadContent').innerHTML = `
+    <div class="success-container">
+      <div class="success-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+      <div class="success-title">Consolidation Complete!</div>
+      <div class="success-sub">Formatting and formulas from source files are preserved.</div>
+      <div class="success-meta">
+        <div class="meta-item"><div class="meta-val">${data.rows.toLocaleString()}</div><div class="meta-lbl">Rows</div></div>
+        <div class="meta-item"><div class="meta-val">${data.columns}</div><div class="meta-lbl">Columns</div></div>
+        <div class="meta-item"><div class="meta-val">${uploadedFiles.length}</div><div class="meta-lbl">Files Merged</div></div>
+      </div>
+      <div style="margin-bottom:16px">${savePathLabel}</div>
+      <button class="btn btn-green btn-lg" onclick="doDownload('${data.output_file}','${data._outputName || 'consolidated'}')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Save ${escHtml(fname)}
+      </button>
+      <div style="margin-top:20px">
+        <button class="btn btn-outline" onclick="startOver()">Start Over</button>
+      </div>
+    </div>`;
+}
+
+async function doDownload(fileId, outputName) {
+  const url = `/download/${fileId}?name=${encodeURIComponent(outputName)}`;
+  const fname = outputName + '.xlsx';
+
+  // If user picked a folder with File System Access API, save directly there
+  if (window._chosenDirHandle) {
+    try {
+      showLoading('Saving file…', `Writing ${fname} to chosen folder`);
+      const resp = await fetch(url);
+      const blob = await resp.blob();
+      const fileHandle = await window._chosenDirHandle.getFileHandle(fname, { create: true });
+      const writable   = await fileHandle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      hideLoading();
+      // Show saved confirmation
+      const btn = document.querySelector('.btn-green');
+      if (btn) {
+        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Saved to ${escHtml(window._chosenSavePath)}`;
+        btn.style.background = '#059669';
+      }
+      return;
+    } catch(e) {
+      hideLoading();
+      console.warn('Direct save failed, falling back to download:', e);
+    }
+  }
+
+  // Fallback: standard browser download (goes to Downloads folder)
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fname;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function startOver() {
+  uploadedFiles = [];
+  sessionId = null;
+  unionHeaders = [];
+  headerMapping = {};
+  removedHeaders = new Set();
+  window.finalNameOverrides = {};
+  mergeTargetIdx = null;
+  document.getElementById('fileList').innerHTML = '';
+  document.getElementById('fileListSection').style.display = 'none';
+  document.getElementById('btnAnalyze').disabled = true;
+  document.getElementById('fileInput').value = '';
+  goStep(1);
+}
+
+// ─── STEP NAVIGATION ──────────────────────────────────────────────
+function goStep(n) {
+  [1,2,3,4].forEach(i => {
+    document.getElementById(`panel-${i}`).classList.toggle('active', i === n);
+    const step = document.getElementById(`step-${i}`);
+    step.classList.remove('active','done');
+    if (i === n) step.classList.add('active');
+    else if (i < n) step.classList.add('done');
+  });
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────
+function showLoading(text, sub) {
+  document.getElementById('loadingText').textContent = text;
+  document.getElementById('loadingSub').textContent = sub;
+  document.getElementById('loadingOverlay').classList.add('active');
+}
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+</script>
+</body>
+</html>

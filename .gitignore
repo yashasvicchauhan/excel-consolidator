@@ -1,0 +1,12 @@
+node_modules/
+dist/
+python_backend/.venv/
+python_backend/build/
+python_backend/dist/
+python_backend/__pycache__/
+python_backend/uploads/
+python_backend/outputs/
+*.pyc
+.DS_Store
+Thumbs.db
+*.log
